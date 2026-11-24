@@ -183,9 +183,23 @@ class Orchestrator:
         """
         graph = self._get_agent_graph(request.agent_type)
 
+        # 读这个人的历史偏好，拼成一条系统消息放在最前。
+        # 档案不可用时（数据库没起、没建表）静默跳过，不影响主流程。
+        opening_messages = []
+        try:
+            from backend.core.user_profile import build_profile_message, load_profile
+            profile = await load_profile(request.operator_id, request.tenant_id)
+            profile_message = build_profile_message(profile)
+            if profile_message:
+                opening_messages.append(profile_message)
+                logger.info("orchestrator.profile_injected", keys=list(profile.keys()))
+        except Exception as exc:
+            logger.warning("orchestrator.profile_load_skipped", error=str(exc))
+        opening_messages.append(HumanMessage(content=request.user_message))
+
         # 构建 LangGraph 输入 State（统一三件套 + context 展开）
         initial_state = {
-            "messages": [HumanMessage(content=request.user_message)],
+            "messages": opening_messages,
             "operator_id": request.operator_id,
             "tenant_id": request.tenant_id,
             "session_id": request.session_id,
@@ -199,6 +213,17 @@ class Orchestrator:
             return await graph.ainvoke(initial_state, config=config)
 
         result_state = await _invoke()
+
+        # 从这轮话里抽出稳定偏好存进档案（规则抽取，不调模型；失败不影响返回）
+        try:
+            from backend.core.user_profile import remember_from_text
+            learned = await remember_from_text(
+                request.operator_id, request.tenant_id, request.user_message
+            )
+            if learned:
+                logger.info("orchestrator.profile_learned", prefs=learned)
+        except Exception as exc:
+            logger.warning("orchestrator.profile_save_skipped", error=str(exc))
 
         # 命中 interrupt（HitL）时 result_state 里没有 messages，只有 __interrupt__
         interrupt_info = result_state.get("__interrupt__") if isinstance(result_state, dict) else None
