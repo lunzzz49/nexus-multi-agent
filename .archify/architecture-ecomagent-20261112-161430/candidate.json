@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "EcomAgent 系统架构",
+    "locale": "zh-CN",
+    "output": "docs/architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "users",  "type": "external", "label": "运营 / 客服 / 审核", "sublabel": "浏览器端", "pos": [40, 60], "size": [150, 60] },
+    { "id": "web",    "type": "frontend", "label": "Vue3 前端", "sublabel": "Element Plus · :3000", "pos": [230, 60], "size": [170, 60] },
+    { "id": "api",    "type": "backend",  "label": "FastAPI", "sublabel": "JWT · SSE · 文件上传", "pos": [490, 60], "size": [170, 60], "tag": ":8000" },
+
+    { "id": "orch",   "type": "backend",  "label": "Orchestrator", "sublabel": "意图路由 · 3 条 Pipeline", "pos": [465, 180], "size": [220, 70] },
+
+    { "id": "a_qa",     "type": "backend", "label": "智能客服问答", "sublabel": "10 节点 · Hybrid RAG", "pos": [75, 320],  "size": [150, 72] },
+    { "id": "a_listing","type": "backend", "label": "上架合规审核", "sublabel": "9 节点 · 三轨并行", "pos": [245, 320], "size": [150, 72] },
+    { "id": "a_supplier","type": "backend","label": "供应商准入", "sublabel": "8 节点 · 六维评分", "pos": [415, 320], "size": [150, 72] },
+    { "id": "a_training","type": "backend","label": "话术陪练", "sublabel": "7 节点 · 状态机", "pos": [585, 320], "size": [150, 72] },
+    { "id": "a_after",  "type": "backend", "label": "售后工单", "sublabel": "9 节点 · 风控审批", "pos": [755, 320], "size": [150, 72] },
+    { "id": "a_copy",   "type": "backend", "label": "营销文案", "sublabel": "8 节点 · A/B 版本", "pos": [925, 320], "size": [150, 72] },
+
+    { "id": "common", "type": "backend", "label": "公共能力层",
+      "sublabel": "LLM Factory · BGE-M3 / Reranker / MiniLM · MemorySaver · 三层容错 · 全部进程内调用",
+      "pos": [75, 470], "size": [1000, 72] },
+
+    { "id": "db",  "type": "database", "label": "PostgreSQL", "sublabel": "17 张业务表", "tag": "异步 SQLAlchemy", "pos": [260, 600], "size": [170, 64] },
+    { "id": "vec", "type": "database", "label": "Milvus", "sublabel": "商品 / 政策向量库", "tag": "dense + sparse", "pos": [490, 600], "size": [170, 64] },
+    { "id": "obj", "type": "database", "label": "MinIO", "sublabel": "资质 PDF · 资料包", "tag": "生产架构预留", "pos": [720, 600], "size": [170, 64] },
+
+    { "id": "llm", "type": "external", "label": "DeepSeek API", "sublabel": "deepseek-v4-flash", "pos": [920, 600], "size": [180, 64] }
+  ],
+  "connections": [
+    { "id": "c-users-web", "from": "users", "to": "web" },
+    { "id": "c-web-api",   "from": "web", "to": "api", "label": "REST / SSE" },
+    { "id": "c-api-orch",  "from": "api", "to": "orch", "label": "AgentRequest", "fromSide": "bottom", "toSide": "top" },
+
+    { "id": "c-orch-qa",       "from": "orch", "to": "a_qa",       "label": "意图路由", "variant": "emphasis" },
+    { "id": "c-orch-listing",  "from": "orch", "to": "a_listing" },
+    { "id": "c-orch-supplier", "from": "orch", "to": "a_supplier" },
+    { "id": "c-orch-training", "from": "orch", "to": "a_training" },
+    { "id": "c-orch-after",    "from": "orch", "to": "a_after" },
+    { "id": "c-orch-copy",     "from": "orch", "to": "a_copy" },
+
+    { "id": "c-qa-common",       "from": "a_qa",       "to": "common", "label": "模型 / 检索 / 落库", "fromSide": "bottom", "toSide": "top" },
+    { "id": "c-listing-common",  "from": "a_listing",  "to": "common", "fromSide": "bottom", "toSide": "top" },
+    { "id": "c-supplier-common", "from": "a_supplier", "to": "common", "fromSide": "bottom", "toSide": "top" },
+    { "id": "c-training-common", "from": "a_training", "to": "common", "fromSide": "bottom", "toSide": "top" },
+    { "id": "c-after-common",    "from": "a_after",    "to": "common", "fromSide": "bottom", "toSide": "top" },
+    { "id": "c-copy-common",     "from": "a_copy",     "to": "common", "fromSide": "bottom", "toSide": "top" },
+
+    { "id": "c-common-db",  "from": "common", "to": "db",  "label": "SQLAlchemy", "fromSide": "bottom", "toSide": "top" },
+    { "id": "c-common-vec", "from": "common", "to": "vec", "label": "pymilvus", "fromSide": "bottom", "toSide": "top" },
+    { "id": "c-common-obj", "from": "common", "to": "obj", "label": "对象存储", "fromSide": "bottom", "toSide": "top" },
+    { "id": "c-common-llm", "from": "common", "to": "llm", "label": "OpenAI 兼容接口", "fromSide": "bottom", "toSide": "top" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "业务闭环", "items": [
+      "供应商准入 → 上架合规 → 营销文案 → 售前咨询 → 售后处置",
+      "客服话术陪练贯穿能力提升",
+      "三条 Pipeline 带阈值中断：资质不达标不进上架、客服已解决不转工单、审核已通过不返工文案"
+    ] },
+    { "dot": "emerald", "title": "编排与容错", "items": [
+      "六个 Agent 均为独立 LangGraph StateGraph，懒加载编译后缓存",
+      "三层兜底：自动重试 → Agent 降级 → 系统兜底",
+      "Agent 内部另有局部降级：单维失败不影响其它维度，单轨异常不阻断另两轨"
+    ] },
+    { "dot": "violet", "title": "HitL 中断点", "items": [
+      "上架复核 reviewer_review / 售后审批 execute_action / 文案确认 human_review",
+      "统一 interrupt + Command(resume=decision)，thread_id 由 submission_id 保证一致"
+    ] },
+    { "dot": "amber", "title": "技术栈", "items": [
+      "Python 3.11 · FastAPI · LangChain 1.2.10 · LangGraph 1.0.9",
+      "PostgreSQL · Milvus · MinIO · Vue3 + TypeScript + Element Plus",
+      "BGE-M3 / BGE-Reranker / MiniLM 三个模型均为进程内调用"
+    ] }
+  ]
+}

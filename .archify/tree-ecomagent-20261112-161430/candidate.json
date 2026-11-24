@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "diagram_type": "tree",
+  "meta": {
+    "title": "EcomAgent 代码结构",
+    "locale": "zh-CN",
+    "output": "docs/structure.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "direction": "right",
+    "gapX": 56,
+    "gapY": 26,
+    "nodeW": 168,
+    "nodeMaxW": 230
+  },
+  "nodes": [
+    { "id": "root", "label": "EcomAgent_Pro", "sublabel": "电商多智能体运营中台" },
+
+    { "id": "backend", "label": "backend/", "parent": "root", "sublabel": "FastAPI · LangGraph" },
+    { "id": "api", "label": "api/v1", "parent": "backend", "sublabel": "8 个业务路由" },
+    { "id": "core", "label": "core", "parent": "backend", "sublabel": "编排 · LLM · 检索 · 容错" },
+    { "id": "infra", "label": "db + mcp", "parent": "backend", "sublabel": "17 张表 · 2 个 MCP" },
+
+    { "id": "agents", "label": "agents/", "parent": "backend", "sublabel": "六个 StateGraph" },
+    { "id": "a_qa", "label": "cs_qa", "parent": "agents", "sublabel": "客服问答 · 10 节点" },
+    { "id": "a_listing", "label": "listing_review", "parent": "agents", "sublabel": "上架合规 · 9 节点" },
+    { "id": "a_supplier", "label": "supplier_audit", "parent": "agents", "sublabel": "供应商准入 · 8 节点" },
+    { "id": "a_training", "label": "cs_training", "parent": "agents", "sublabel": "话术陪练 · 7 节点" },
+    { "id": "a_after", "label": "aftersale_ticket", "parent": "agents", "sublabel": "售后工单 · 9 节点" },
+    { "id": "a_copy", "label": "campaign_copy", "parent": "agents", "sublabel": "营销文案 · 8 节点" },
+
+    { "id": "frontend", "label": "frontend/src", "parent": "root", "sublabel": "Vue3 + Element Plus" },
+    { "id": "views", "label": "views", "parent": "frontend", "sublabel": "9 个页面" },
+    { "id": "fapi", "label": "api", "parent": "frontend", "sublabel": "7 个业务客户端" },
+    { "id": "fstate", "label": "components + stores", "parent": "frontend", "sublabel": "布局 · 鉴权 · 路由" },
+
+    { "id": "scripts", "label": "scripts/", "parent": "root", "sublabel": "初始化与自检" },
+    { "id": "s_init", "label": "环境初始化", "parent": "scripts", "sublabel": "init_milvus · seed_data" },
+    { "id": "s_kb", "label": "知识库导入", "parent": "scripts", "sublabel": "build_knowledge_base" },
+    { "id": "s_check", "label": "自检与样例", "parent": "scripts", "sublabel": "verify_env · make_sample_docx" },
+
+    { "id": "samples", "label": "samples/", "parent": "root", "sublabel": "知识库语料" },
+    { "id": "p_goods", "label": "goods.md", "parent": "samples", "sublabel": "商品参数与 FAQ" },
+    { "id": "p_policy", "label": "policy.md", "parent": "samples", "sublabel": "售后政策与风控" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "每个 Agent 目录的固定四件套", "items": [
+      "graph.py 定义节点与边，build_xxx_graph() 编译后交给 Orchestrator 缓存",
+      "nodes.py 实现每个节点的业务逻辑与局部降级",
+      "state.py 用 TypedDict 声明状态字段，prompts.py 集中提示词"
+    ] },
+    { "dot": "emerald", "title": "分层边界", "items": [
+      "api/v1 只做鉴权、参数校验、后台任务派发，不写业务逻辑",
+      "core 是六个 Agent 的公共底座：编排、模型工厂、检索链、三层容错",
+      "agents 之间不互相调用，跨 Agent 协作统一走 Orchestrator 的 Pipeline"
+    ] },
+    { "dot": "amber", "title": "文档产物", "items": [
+      "docs/architecture.html 系统分层与数据流",
+      "docs/structure.html 本图：代码组织与职责边界",
+      "samples 既是演示语料，也是知识库导入的输入"
+    ] }
+  ]
+}

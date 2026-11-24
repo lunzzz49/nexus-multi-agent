@@ -1,0 +1,18 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "Wayfind",
+  "axes": "light/mono/cool",
+  "nav": "ink rail, 9 destinations, cobalt marks current",
+  "signature": "risk plate: a bordered field holding one score and its 0-100 scale",
+  "sections": "plate row, agent table, self-check table, chat log, ticket queue, variant grid",
+  "waived": "64 (mono as material; CJK body falls back to a proportional face)",
+  "entry": "e-commerce operations console, 9 screens",
+  "prompt": "redesign the e-commerce operations console front end",
+  "fingerprint": "wayfind-platform-app-9screens",
+  "date": "2026-11-12"
+ }
+]
