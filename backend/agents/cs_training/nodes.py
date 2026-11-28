@@ -22,6 +22,7 @@ from backend.agents.cs_training.prompts import (
     CUSTOMER_PERSONA,
     EVALUATE_PROMPT,
     REPORT_PROMPT,
+    SESSION_REVIEW_PROMPT,
     SCENE_PRESETS,
     STAGE_GOAL,
 )
@@ -556,3 +557,86 @@ async def save_memory_node(state: TrainingState) -> dict:
 
     logger.info("cs_training.memory_saved", summarized=should, messages=len(messages))
     return {"existing_summary": summary}
+
+
+# ──────────────────────────────────────────────────────────────
+# 抽检模式：读真实会话 + 整段质检
+# ──────────────────────────────────────────────────────────────
+
+async def load_conversation_node(state: TrainingState) -> dict:
+    """
+    抽检模式入口：从 conversations 表读一段真实会话。
+
+    角色映射与演练模式保持一致（HumanMessage = 客服，AIMessage = 买家），
+    这样下游"取最后一条客服发言"的评分逻辑可以原样复用。
+    """
+    sid = state.get("inspect_session_id") or state.get("session_id")
+    rows = []
+    try:
+        from backend.dependencies import AsyncSessionLocal
+
+        async with AsyncSessionLocal() as db:
+            res = await db.execute(
+                text("SELECT question, answer FROM conversations WHERE session_id = :sid ORDER BY id"),
+                {"sid": sid},
+            )
+            rows = res.fetchall()
+    except Exception as e:
+        logger.warning("cs_training.load_conversation_failed", error=str(e))
+
+    if not rows:
+        logger.info("cs_training.inspect_empty", session_id=sid)
+        return {"review_mode": "inspect", "messages": [], "total_round": 0, "fallback_used": True}
+
+    messages: list[BaseMessage] = []
+    for question, answer in rows:
+        messages.append(AIMessage(content=question or ""))    # 买家
+        messages.append(HumanMessage(content=answer or ""))   # 客服
+
+    logger.info("cs_training.inspect_loaded", session_id=sid, rounds=len(rows))
+    return {
+        "review_mode": "inspect",
+        "messages": messages,
+        "total_round": len(rows),
+        "scene_type": state.get("scene_type") or "inspect",
+    }
+
+
+async def evaluate_session_node(state: TrainingState) -> dict:
+    """对整段真实会话打一次分，产出与逐轮评估同结构的记录，供报告节点复用"""
+    messages = state.get("messages") or []
+    if not messages:
+        return {"evaluations": [], "latest_evaluation": None, "fallback_used": True}
+
+    lines = []
+    for m in messages:
+        role = "客服" if isinstance(m, HumanMessage) else "买家"
+        content = m.content if isinstance(m.content, str) else str(m.content)
+        lines.append(f"{role}：{content}")
+
+    data = await _llm_json("training",
+                           SESSION_REVIEW_PROMPT.format(conversation="\n".join(lines)),
+                           temperature=0.1)
+    if not data:
+        data = {
+            "compliance_score": 60,
+            "empathy_score": 60,
+            "strengths": [],
+            "improvements": ["质检未完成，建议人工回看"],
+            "flags": [],
+            "summary": "自动质检失败",
+        }
+
+    evaluation = {
+        "stage": "会话整体",
+        "compliance_score": data.get("compliance_score", 60),
+        "empathy_score": data.get("empathy_score", 60),
+        "strengths": data.get("strengths", []),
+        "improvements": data.get("improvements", []),
+        "flags": data.get("flags", []),
+        "agent_reply": "\n".join(lines)[:120],
+    }
+    logger.info("cs_training.session_scored",
+                compliance=evaluation["compliance_score"],
+                empathy=evaluation["empathy_score"])
+    return {"evaluations": [evaluation], "latest_evaluation": evaluation}

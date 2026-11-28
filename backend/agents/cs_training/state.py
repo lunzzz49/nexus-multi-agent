@@ -53,6 +53,10 @@ class TrainingState(TypedDict):
     session_id:      str
     shop_id:         Optional[str]
     scene_type:      str          # 陪练场景：general / high_price / quality_complaint / logistics
+    # 模式：drill = 模拟演练（造买家对话），inspect = 质检抽检（读真实会话）
+    review_mode:     str
+    # inspect 模式下要抽检的会话 ID；为空则用 session_id
+    inspect_session_id: Optional[str]
     product_id:      Optional[str]
 
     # ── 上下文加载结果 ─────────────────────────────────────────

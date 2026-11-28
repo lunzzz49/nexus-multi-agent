@@ -13,6 +13,6 @@ api_router.include_router(unified_chat.router, prefix="/chat",       tags=["统�
 api_router.include_router(cs_qa.router,        prefix="/cs-qa",      tags=["智能客服问答"])
 api_router.include_router(listing.router,      prefix="/listing",    tags=["上架合规审核"])
 api_router.include_router(supplier.router,     prefix="/supplier",   tags=["供应商准入"])
-api_router.include_router(training.router,     prefix="/training",   tags=["客服话术陪练"])
+api_router.include_router(training.router,     prefix="/training",   tags=["客服质检与陪练"])
 api_router.include_router(aftersale.router,    prefix="/aftersale",  tags=["售后工单处置"])
 api_router.include_router(campaign.router,     prefix="/campaign",   tags=["营销文案生成"])

@@ -40,7 +40,7 @@ AGENT_LABELS = {
     AgentType.CS_QA: "智能客服问答",
     AgentType.LISTING_REVIEW: "商品上架合规审核",
     AgentType.SUPPLIER_AUDIT: "供应商准入评估",
-    AgentType.CS_TRAINING: "客服话术陪练",
+    AgentType.CS_TRAINING: "客服质检与陪练",
     AgentType.AFTERSALE_TICKET: "售后工单处置",
     AgentType.CAMPAIGN_COPY: "营销文案生成",
 }
@@ -61,7 +61,7 @@ INTENT_PROMPT = """把用户的话路由到最合适的业务 Agent。
 - cs_qa            买家咨询商品/物流/政策，需要基于知识库作答
 - listing_review   商品上架前的合规审核（违禁词、资质、参数）
 - supplier_audit   供应商/工厂资质评估（营业执照、质检报告）
-- cs_training      客服话术陪练、模拟对话训练
+- cs_training      客服质检与陪练（抽检真实会话打分；也支持模拟对话演练）
 - aftersale_ticket 售后工单处置（退款、换货、物流异常、质量投诉）
 - campaign_copy    写标题/详情页/短视频脚本/直播话术
 
